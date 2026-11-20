@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Orb Farm — Discord Quests</title>
+<style>
+  :root{
+    --bg:#0a0713;
+    --panel:#161022;
+    --panel-2:#1d1530;
+    --line:rgba(255,255,255,.07);
+    --text:#f2eefe;
+    --muted:#a79fc4;
+    --brand:#8b5cf6;
+    --brand-2:#5865f2;
+    --ok:#3ba55d;
+    --warn:#faa61a;
+    --err:#ed4245;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--text);
+    background:var(--bg);
+    min-height:100vh;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:-20%;
+    background:
+      radial-gradient(45% 40% at 20% 0%, rgba(139,92,246,.28), transparent 70%),
+      radial-gradient(40% 35% at 85% 10%, rgba(236,72,153,.18), transparent 70%),
+      radial-gradient(50% 45% at 60% 95%, rgba(88,101,242,.18), transparent 70%);
+    pointer-events:none;z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:1360px;margin:0 auto;padding:0 28px 64px}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:center;gap:18px;
+    padding:14px 0 14px;
+    background:linear-gradient(180deg,rgba(10,7,19,.96),rgba(10,7,19,.72) 70%,rgba(10,7,19,0));
+    backdrop-filter:blur(8px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:200px}
+  .brand .logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 30% 25%,#c4b5fd,#7c3aed 55%,#4c1d95);
+    box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 10px rgba(255,255,255,.25);}
+  .brand .logo svg{width:22px;height:22px}
+  .brand h1{font-size:17px;margin:0;letter-spacing:.2px}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.6px;text-transform:uppercase}
+  .conn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);padding:8px 14px;border-radius:999px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--err);box-shadow:0 0 8px currentColor}
+  .dot.on{background:var(--ok)}
+  .spacer{flex:1}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:var(--text);padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;
+    cursor:pointer;transition:.16s ease;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  }
+  .btn:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand-2));border-color:transparent;
+    box-shadow:0 6px 20px rgba(124,58,237,.35)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{color:#ffb4b6;border-color:rgba(237,66,69,.35);background:rgba(237,66,69,.12)}
+  .btn.ghost{background:transparent}
+
+  /* ---------- hero / stats ---------- */
+  .hello{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:26px 0 6px;flex-wrap:wrap}
+  .hello h2{font-size:30px;margin:0 0 6px;letter-spacing:-.4px}
+  .hello p{margin:0;color:var(--muted);font-size:14px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:132px}
+  .stat b{display:block;font-size:22px;line-height:1.2}
+  .stat span{color:var(--muted);font-size:12px;letter-spacing:.3px}
+  .stat .orb-line{display:flex;align-items:center;gap:7px}
+  .stat .orb-line svg{width:18px;height:18px}
+
+  .section-head{display:flex;align-items:center;gap:12px;margin:30px 0 16px}
+  .section-head h3{margin:0;font-size:19px}
+  .section-head .count{color:var(--muted);font-size:13px;background:rgba(255,255,255,.05);
+    border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+
+  /* ---------- grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:20px}
+  .card{
+    position:relative;border-radius:20px;overflow:hidden;
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 18px 40px rgba(0,0,0,.35);
+    display:flex;flex-direction:column;
+    transition:.2s ease;
+  }
+  .card:hover{transform:translateY(-3px);border-color:rgba(167,139,250,.35);
+    box-shadow:0 24px 50px rgba(0,0,0,.45),0 0 0 1px rgba(167,139,250,.18)}
+  .hero{position:relative;height:112px;overflow:hidden;
+    background:linear-gradient(120deg,var(--ca,#3b2a63),var(--cb,#1e1b4b))}
+  .hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;
+    transform:scale(1.05);filter:saturate(1.05)}
+  .hero::after{content:"";position:absolute;inset:0;
+    background:radial-gradient(120% 100% at 20% 0%,rgba(255,255,255,.22),transparent 55%),
+               linear-gradient(180deg,rgba(15,10,25,.15) 25%,rgba(22,16,34,.94))}
+  .hero .game{position:absolute;left:16px;bottom:12px;z-index:2;font-size:21px;font-weight:800;
+    letter-spacing:.4px;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+  .hero .pub{position:absolute;left:16px;bottom:-2px;transform:translateY(100%);z-index:2;
+    color:rgba(255,255,255,.72);font-size:11.5px}
+  .hero .badge{position:absolute;right:12px;top:12px;z-index:2;font-size:11px;font-weight:700;
+    padding:5px 10px;border-radius:999px;letter-spacing:.4px;text-transform:uppercase;
+    background:rgba(10,7,19,.62);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14)}
+  .badge.enrolled{color:#c4b5fd}
+  .badge.completed{color:#8ef0b0}
+  .badge.claimed{color:#f5d78e}
+  .badge.available{color:#b9c2ff}
+
+  .card-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .qrow{display:flex;gap:12px;align-items:flex-start}
+  .tile{width:54px;height:54px;border-radius:12px;flex:0 0 auto;overflow:hidden;position:relative;
+    background:linear-gradient(135deg,var(--ca,#4c1d95),var(--cb,#1e1b4b));
+    display:grid;place-items:center;border:1px solid rgba(255,255,255,.12)}
+  .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .tile .ph{font-size:20px;font-weight:800;opacity:.9}
+  .qmeta{min-width:0;flex:1}
+  .qname{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+    color:#d9d2f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reward{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:19px;font-weight:800}
+  .reward .orb{width:22px;height:22px;flex:0 0 auto;filter:drop-shadow(0 0 8px rgba(167,139,250,.6))}
+  .reward small{font-size:13px;font-weight:600;color:#c9bfe8}
+  .reward .txt{font-size:14px;font-weight:700;color:#e9e3ff}
+  .card.claimed{opacity:.72}
+  .card.claimed:hover{opacity:1}
+  .desc{color:var(--muted);font-size:12.5px;line-height:1.45;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  .progress-row{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+  .bar{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+  .bar > i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--brand-2),var(--brand));transition:width .6s ease;
+    box-shadow:0 0 12px rgba(139,92,246,.55)}
+  .bar.done > i{background:linear-gradient(90deg,#22c55e,#4ade80);box-shadow:0 0 12px rgba(34,197,94,.5)}
+  .pct{font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
+
+  .foot{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#8f86ad;
+    border-top:1px solid var(--line);padding-top:10px;margin-top:auto}
+  .foot .left{display:flex;align-items:center;gap:6px;min-width:0}
+  .foot .left span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .verified{color:#5aa9ff}
+
+  .btns{display:flex;gap:8px}
+  .btns .btn{flex:1;justify-content:center;padding:11px 12px;font-size:13px}
+  .btns .btn.wide{flex:1.3}
+
+  .jobmsg{font-size:12px;color:#c4b5fd;display:flex;align-items:center;gap:8px}
+  .spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(196,181,253,.3);
+    border-top-color:#c4b5fd;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- logs ---------- */
+  .logs{margin-top:34px;border:1px solid var(--line);border-radius:18px;background:rgba(13,9,22,.72);overflow:hidden}
+  .logs header{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;user-select:none}
+  .logs header h4{margin:0;font-size:14px}
+  .logs .body{max-height:230px;overflow:auto;padding:0 18px 14px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  .logline{display:flex;gap:10px;padding:3px 0;color:#cfc8e6;border-bottom:1px dashed rgba(255,255,255,.04)}
+  .logline .t{color:#7d7397;flex:0 0 auto}
+  .logline.ok .m{color:#8ef0b0}
+  .logline.warn .m{color:#f5d78e}
+  .logline.error .m{color:#ff9a9c}
+  .logs .empty{color:#7d7397;font-size:12.5px;padding:6px 0 10px}
+
+  /* ---------- login ---------- */
+  .overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;
+    background:rgba(6,4,12,.82);backdrop-filter:blur(10px)}
+  .overlay.hidden{display:none}
+  .login{width:min(560px,100%);background:linear-gradient(180deg,#1c1430,#140e22);
+    border:1px solid rgba(167,139,250,.25);border-radius:22px;padding:28px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .login h2{margin:0 0 6px;font-size:23px}
+  .login p{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.55}
+  .steps{counter-reset:s;display:flex;flex-direction:column;gap:10px;margin:0 0 16px;padding:0;list-style:none}
+  .steps li{position:relative;padding-left:32px;font-size:13px;color:#d8d2ee;line-height:1.5}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;
+    width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;
+    background:rgba(139,92,246,.22);color:#d6caff;border:1px solid rgba(167,139,250,.4)}
+  .code{position:relative;background:#0c0916;border:1px solid var(--line);border-radius:12px;
+    padding:12px 44px 12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:11px;
+    color:#bfe3c8;overflow:auto;white-space:pre-wrap;word-break:break-all;max-height:112px;margin:6px 0 4px}
+  .code .copy{position:absolute;right:8px;top:8px;font-size:11px;padding:5px 8px;border-radius:8px;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);color:#cfc8e6;cursor:pointer}
+  .warnbox{display:flex;gap:10px;background:rgba(250,166,26,.09);border:1px solid rgba(250,166,26,.28);
+    border-radius:12px;padding:12px 14px;font-size:12.5px;color:#f3d9a4;line-height:1.5;margin:14px 0}
+  .field{display:flex;gap:10px;margin-top:4px}
+  .field input{flex:1;background:#0d0a17;border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px;color:var(--text);font-size:13px;outline:none;font-family:ui-monospace,Consolas,monospace}
+  .field input:focus{border-color:rgba(167,139,250,.6);box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .login .err{color:#ff9a9c;font-size:12.5px;margin-top:10px;min-height:16px}
+  .login .fine{color:#7d7397;font-size:11.5px;margin-top:12px;line-height:1.5}
+
+  /* ---------- misc ---------- */
+  .toasts{position:fixed;right:22px;bottom:22px;z-index:90;display:flex;flex-direction:column;gap:10px;max-width:380px}
+  .toast{background:#1d1530;border:1px solid rgba(167,139,250,.3);border-left:3px solid var(--brand);
+    border-radius:12px;padding:12px 16px;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.45);
+    animation:slide .25s ease}
+  .toast.error{border-left-color:var(--err)}
+  .toast.ok{border-left-color:var(--ok)}
+  @keyframes slide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .empty-state{padding:60px 20px;text-align:center;color:var(--muted);border:1px dashed rgba(255,255,255,.12);
+    border-radius:18px;background:rgba(255,255,255,.02)}
+  .hidden{display:none!important}
+  .footnote{margin-top:38px;color:#6f6590;font-size:11.5px;line-height:1.7;text-align:center}
+  @media(max-width:640px){
+    .wrap{padding:0 16px 48px}
+    .hello h2{font-size:24px}
+    .grid{grid-template-columns:1fr}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="orbGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d8c7ff"/><stop offset="45%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#5b4bd6"/>
+    </linearGradient>
+  </defs>
+  <symbol id="orb" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9.4" fill="url(#orbGrad)"/>
+    <circle cx="12" cy="12" r="9.4" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".7"/>
+    <path d="M12 4.6l1.9 5.2 5.2 1.9-5.2 1.9L12 19l-1.9-5.4-5.2-1.9 5.2-1.9z" fill="#fff" opacity=".92"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><svg><use href="#orb"/></svg></div>
+      <div>
+        <h1>Orb Farm</h1>
+        <small>Discord Quests · v__VERSION__</small>
+      </div>
+    </div>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connText">Chưa đăng nhập</span></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btnRefresh">↻ Làm mới</button>
+    <button class="btn primary" id="btnFarmAll">▶ Farm tất cả</button>
+    <button class="btn danger hidden" id="btnStopAll">■ Dừng</button>
+  </header>
+
+  <section class="hello">
+    <div>
+      <h2 id="helloTitle">Nhiệm vụ hiện có</h2>
+      <p id="helloSub">Đăng nhập để xem các nhiệm vụ đang mở trên tài khoản của bạn.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Orbs có thể farm</span><div class="orb-line"><svg><use href="#orb"/></svg><b id="statOrbs">0</b></div></div>
+      <div class="stat"><b id="statQuests">0</b><span>Nhiệm vụ</span></div>
+      <div class="stat"><b id="statDone">0</b><span>Đã hoàn thành</span></div>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h3>Danh sách nhiệm vụ</h3>
+    <span class="count" id="count">0</span>
+    <div class="spacer"></div>
+    <button class="btn ghost hidden" id="btnLogout">Đăng xuất</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty-state hidden" id="empty"></div>
+
+  <section class="logs">
+    <header id="logHead">
+      <h4>Nhật ký</h4>
+      <span class="count" id="logCount">0</span>
+      <div class="spacer"></div>
+      <span style="color:#7d7397;font-size:12px" id="logToggle">Thu gọn ▾</span>
+    </header>
+    <div class="body" id="logBody"><div class="empty">Chưa có hoạt động.</div></div>
+  </section>
+
+  <div class="footnote">
+    Công cụ chạy cục bộ trên máy bạn — token chỉ gửi tới discord.com và lưu trong %APPDATA%\OrbFarm.<br/>
+    Tự động hoá quest có thể vi phạm Điều khoản Discord. Bạn tự chịu trách nhiệm nếu tài khoản bị hạn chế.
+  </div>
+</div>
+
+<!-- Login -->
+<div class="overlay" id="overlay">
+  <div class="login">
+    <h2>Kết nối tài khoản Discord</h2>
+    <p>Orb Farm cần token người dùng để đọc danh sách quest và gửi tiến độ thay bạn. Token được lưu cục bộ, không gửi đi đâu ngoài discord.com.</p>
+
+    <ol class="steps">
+      <li>Mở <b>Discord desktop</b>, nhấn <b>Ctrl + Shift + I</b> để mở DevTools.</li>
+      <li>Chuyển sang tab <b>Console</b>, dán đoạn mã dưới đây rồi Enter:
+        <div class="code" id="tokenCode">(webpackChunkdiscord_app.push([[''],{},e=>{m=[];for(let c in e.c)if(e.c[c])m.push(e.c[c])}]),m).find(m=>m?.exports?.default?.getToken!==void 0).exports.default.getToken()<button class="copy" id="btnCopyCode">Copy</button></div>
+      </li>
+      <li>Sao chép token hiện ra và dán vào ô bên dưới.</li>
+    </ol>
+
+    <div class="warnbox">
+      <span>⚠</span>
+      <span>Token = toàn quyền tài khoản. Không chia sẻ cho ai. Việc tự động hoá quest vi phạm ToS của Discord và có thể khiến tài khoản bị khoá — hãy cân nhắc trước khi dùng.</span>
+    </div>
+
+    <div class="field">
+      <input id="tokenInput" type="password" placeholder="Dán token Discord vào đây…" autocomplete="off" spellcheck="false"/>
+      <button class="btn primary" id="btnLogin">Kết nối</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+    <div class="fine">Token dài khoảng 70 ký tự, dạng <code>MTIzNDU2…</code>. Nếu bạn đang dùng trình duyệt thay vì app Discord, hãy mở Discord web rồi làm tương tự.</div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const ORB_KEY = "__ORB_KEY__";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let lastSeq = 0;
+let user = null;
+let quests = [];
+let jobs = [];
+let farm = { active: false, current: "", queued: 0 };
+let logs = [];
+let signature = "";
+let logOpen = true;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers: { "x-orb-key": ORB_KEY, "content-type": "application/json" },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+function toast(msg, kind = "") {
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(6px)"; }, 3800);
+  setTimeout(() => el.remove(), 4300);
+}
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+}
+
+function fmtLeft(sec) {
+  if (!sec || sec <= 0) return "Đã kết thúc";
+  const d = Math.floor(sec / 86400);
+  if (d >= 1) return "Còn " + d + " ngày";
+  const h = Math.floor(sec / 3600);
+  if (h >= 1) return "Còn " + h + " giờ";
+  return "Còn " + Math.max(1, Math.floor(sec / 60)) + " phút";
+}
+
+function countdown(q) {
+  if (q.expires_at) {
+    const t = Date.parse(q.expires_at);
+    if (!isNaN(t)) return fmtLeft((t - Date.now()) / 1000);
+  }
+  return fmtLeft(q.seconds_left);
+}
+
+const STATUS_TEXT = { available: "Chưa nhận", enrolled: "Đang làm", completed: "Hoàn thành", claimed: "Đã nhận thưởng" };
+
+function jobFor(id) { return jobs.find(j => j.quest_id === id); }
+
+function cardHtml(q) {
+  const job = jobFor(q.id);
+  const running = job && job.phase === "running";
+  const queued = job && job.phase === "queued";
+  const done = job && job.phase === "done";
+  const errored = job && job.phase === "error";
+  const stopped = job && job.phase === "stopped";
+
+  const target = (job && job.target) || q.target || 1;
+  const value = job ? job.progress : q.progress;
+  const pct = Math.min(100, Math.round((value / target) * 100));
+
+  let statusKey = q.status;
+  if (q.claimed) statusKey = "claimed";
+  else if (q.completed) statusKey = "completed";
+  const statusText = running ? "Đang farm" : (STATUS_TEXT[statusKey] || statusKey);
+
+  let buttons = "";
+  if (running) {
+    buttons = '<button class="btn danger" data-act="stop" data-id="' + q.id + '">■ Dừng</button>';
+  } else if (queued) {
+    buttons = '<button class="btn ghost" data-act="stop" data-id="' + q.id + '">Bỏ khỏi hàng đợi</button>';
+  } else if (q.claimed) {
+    buttons = '<button class="btn" disabled>Đã nhận thưởng</button>';
+  } else if (q.completed) {
+    buttons = '<button class="btn primary" data-act="claim" data-id="' + q.id + '">Nhận thưởng</button>';
+  } else {
+    if (!q.enrolled) {
+      buttons += '<button class="btn" data-act="accept" data-id="' + q.id + '">Nhận nhiệm vụ</button>';
+    }
+    if (q.target > 0) {
+      buttons += '<button class="btn primary wide" data-act="farm" data-id="' + q.id + '">▶ Farm ngay</button>';
+    } else {
+      buttons += '<button class="btn" disabled>Không hỗ trợ</button>';
+    }
+  }
+
+  const tile = '<span class="ph">' + esc(q.game.slice(0, 2)) + "</span>" +
+    (q.tile_url
+      ? '<img src="' + esc(q.tile_url) + '" alt="" loading="lazy" onerror="this.remove()">'
+      : "");
+  const heroBg = (q.hero_url || q.tile_url)
+    ? '<img class="hero-bg" src="' + esc(q.hero_url || q.tile_url) + '" alt="" onerror="this.remove()">'
+    : "";
+
+  const msg = job && job.message ? '<div class="jobmsg">' + (running ? '<span class="spin"></span>' : "") + esc(job.message) + "</div>" : "";
+
+  const reward = q.reward_is_orb
+    ? '<svg class="orb"><use href="#orb"/></svg>' + q.orbs + "<small>Orbs</small>"
+    : '<span style="font-size:16px">🎁</span><span class="txt">' + esc(q.reward_label) + "</span>";
+
+  return `
+  <article class="card ${q.claimed ? "claimed" : ""}" style="--ca:${esc(q.color_a)};--cb:${esc(q.color_b)}">
+    <div class="hero">
+      ${heroBg}
+      <span class="badge ${esc(statusKey)}">${esc(statusText)}</span>
+      <div class="game">${esc(q.game)}</div>
+    </div>
+    <div class="card-body">
+      <div class="qrow">
+        <div class="tile">${tile}</div>
+        <div class="qmeta">
+          <div class="qname" title="${esc(q.name)}">${esc(q.name)}</div>
+          <div class="reward">${reward}</div>
+          <div class="desc">${esc(q.description || q.task_label)}</div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="bar ${pct >= 100 ? "done" : ""}"><i style="width:${pct}%"></i></div>
+        <span class="pct">${fmtTime(value)} / ${fmtTime(target)}</span>
+      </div>
+      ${msg}
+      <div class="foot">
+        <div class="left"><span class="verified">✔</span><span>${esc(q.publisher || "Discord")}</span></div>
+        <span>${esc(countdown(q))}</span>
+      </div>
+      <div class="btns">${buttons}</div>
+    </div>
+  </article>`;
+}
+
+function render() {
+  const grid = $("#grid");
+  $("#statOrbs").textContent = quests.filter(q => !q.claimed).reduce((a, q) => a + (q.orbs || 0), 0);
+  $("#statQuests").textContent = quests.length;
+  $("#statDone").textContent = quests.filter(q => q.completed || q.claimed).length;
+  $("#count").textContent = quests.length + " nhiệm vụ";
+
+  if (user) {
+    $("#helloTitle").textContent = "Chào " + (user.global_name || user.username) + " 👋";
+    $("#helloSub").textContent = "Chọn nhiệm vụ và bấm Farm — app sẽ tự chạy đủ thời gian rồi nhận Orbs.";
+  }
+
+  if (!quests.length) {
+    grid.innerHTML = "";
+    const e = $("#empty");
+    e.classList.remove("hidden");
+    e.innerHTML = user
+      ? "Không có nhiệm vụ nào đang mở.<br/><span style='font-size:12.5px'>Quest mới sẽ xuất hiện khi Discord cập nhật — bấm “Làm mới” sau ít phút.</span>"
+      : "Đăng nhập để xem danh sách nhiệm vụ.";
+    return;
+  }
+  $("#empty").classList.add("hidden");
+
+  const sig = JSON.stringify(quests.map(q => [q.id, q.status, q.progress, q.target, q.claimed, q.completed])) +
+              JSON.stringify(jobs) + JSON.stringify(farm);
+  if (sig === signature) return;
+  signature = sig;
+  grid.innerHTML = quests.map(cardHtml).join("");
+}
+
+function renderLogs() {
+  const body = $("#logBody");
+  if (!logs.length) { body.innerHTML = '<div class="empty">Chưa có hoạt động.</div>'; return; }
+  body.innerHTML = logs.map(l =>
+    `<div class="logline ${esc(l.level)}"><span class="t">${esc(l.ts)}</span><span class="m">${esc(l.msg)}</span></div>`
+  ).join("");
+  $("#logCount").textContent = logs.length;
+  body.scrollTop = body.scrollHeight;
+}
+
+function setLoginVisible(show) {
+  $("#overlay").classList.toggle("hidden", !show);
+}
+
+async function poll() {
+  try {
+    const s = await api("/api/state?after=" + lastSeq);
+    user = s.user || null;
+    quests = s.quests || [];
+    jobs = s.jobs || [];
+    farm = s.farm || farm;
+    if (s.logs && s.logs.length) {
+      logs = logs.concat(s.logs);
+      if (logs.length > 300) logs = logs.slice(-300);
+      lastSeq = s.logs[s.logs.length - 1].seq;
+      renderLogs();
+    }
+    $("#dot").classList.toggle("on", !!user);
+    $("#connText").textContent = user ? ("Đã kết nối · " + (user.global_name || user.username)) : "Chưa đăng nhập";
+    $("#btnStopAll").classList.toggle("hidden", !farm.active);
+    $("#btnFarmAll").disabled = !user;
+    $("#btnLogout").classList.toggle("hidden", !user);
+    setLoginVisible(!user);
+    render();
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+async function act(id, action) {
+  try {
+    await api("/api/quests/" + id + "/" + action, { method: "POST" });
+    if (action === "accept") toast("Đã nhận nhiệm vụ", "ok");
+    if (action === "farm") toast("Đã thêm vào hàng đợi farm", "ok");
+    if (action === "claim") toast("Đã nhận Orbs!", "ok");
+    if (action === "stop") toast("Đã dừng nhiệm vụ");
+    signature = "";
+    await poll();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+$("#grid").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  act(btn.dataset.id, btn.dataset.act);
+});
+
+$("#btnLogin").addEventListener("click", async () => {
+  const token = $("#tokenInput").value.trim();
+  if (!token) { $("#loginErr").textContent = "Hãy dán token vào ô trên."; return; }
+  $("#btnLogin").disabled = true;
+  $("#btnLogin").textContent = "Đang kết nối…";
+  try {
+    await api("/api/token", { method: "POST", body: { token } });
+    $("#tokenInput").value = "";
+    $("#loginErr").textContent = "";
+    toast("Kết nối thành công", "ok");
+    signature = "";
+    await poll();
+  } catch (e) {
+    $("#loginErr").textContent = e.message;
+  } finally {
+    $("#btnLogin").disabled = false;
+    $("#btnLogin").textContent = "Kết nối";
+  }
+});
+
+$("#btnLogout").addEventListener("click", async () => {
+  try { await api("/api/token", { method: "DELETE" }); } catch (_) {}
+  logs = []; lastSeq = 0; signature = "";
+  await poll();
+});
+
+$("#btnRefresh").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/refresh", { method: "POST" });
+    toast("Đã cập nhật " + r.count + " nhiệm vụ", "ok");
+    signature = "";
+    await poll();
+  } catch (e) { toast(e.message, "error"); }
+});
+
+$("#btnFarmAll").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/farm-all", { method: "POST" });
+    if (r.count) toast("Đã xếp hàng " + r.count + " nhiệm vụ", "ok");
+    else toast(r.message || "Không có nhiệm vụ nào farm được");
+  } catch (e) { toast(e.message, "error"); }
+});
+
+$("#btnStopAll").addEventListener("click", async () => {
+  try { await api("/api/farm-stop", { method: "POST" }); toast("Đang dừng…"); } catch (e) { toast(e.message, "error"); }
+});
+
+$("#btnCopyCode").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("#tokenCode").textContent.replace("Copy", ""));
+    toast("Đã copy đoạn mã", "ok");
+  } catch (_) { toast("Không copy được, hãy chọn thủ công"); }
+});
+
+$("#logHead").addEventListener("click", () => {
+  logOpen = !logOpen;
+  $("#logBody").classList.toggle("hidden", !logOpen);
+  $("#logToggle").textContent = logOpen ? "Thu gọn ▾" : "Mở rộng ▸";
+});
+
+setInterval(poll, 1500);
+poll();
+</script>
+</body>
+</html>
