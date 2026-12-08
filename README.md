@@ -8,6 +8,16 @@
 
 ---
 
+## ⚡ Tải nhanh (không cần cài gì)
+
+1. Vào **[Releases](https://github.com/wuiysosuy/orb-farm/releases/latest)** → tải `OrbFarm.exe`.
+2. Chạy file — trình duyệt tự mở giao diện tại `http://127.0.0.1:7734`.
+3. Dán token Discord **một lần duy nhất**; app tự lưu vào `%APPDATA%\OrbFarm`, lần sau mở là tự đăng nhập.
+
+> Chỉ chạy trên Windows 10/11 64-bit. Muốn tự build từ mã nguồn thì xem mục [Build](#build) bên dưới.
+
+---
+
 ## Tính năng
 
 - 🎯 Liệt kê toàn bộ quest đang mở: game, nhà phát hành, số Orbs, loại nhiệm vụ, thời gian còn lại.
